@@ -203,7 +203,12 @@ function getResolvedTeamPokemon(team) {
   return team.memberIds.map(instanceId => {
     const instanceView = getPokemonInstanceView(instanceId);
     return instanceView?.pokemon
-      ? { ...instanceView.pokemon, instanceId, displayName: instanceView.displayName }
+      ? {
+          ...instanceView.pokemon,
+          instanceId,
+          displayName: instanceView.displayName,
+          level: Number.isInteger(instanceView.instance.level) ? instanceView.instance.level : null
+        }
       : null;
   }).filter(member => Array.isArray(member?.types) && member.types.length);
 }
@@ -270,26 +275,44 @@ function getResolvedMyPokemon(instances) {
   }).filter(Boolean);
 }
 
+const COUNTER_RANKING_EPSILON = 1e-10;
+
+function getCounterLevelFactor(pokemonLevel, opponentLevel) {
+  if (!Number.isInteger(pokemonLevel) || !Number.isInteger(opponentLevel)) return null;
+  return Math.log2(pokemonLevel / opponentLevel);
+}
+
+function counterRankingScoresMatch(first, second) {
+  return Math.abs(first - second) <= COUNTER_RANKING_EPSILON;
+}
+
 function compareCounterCandidates(first, second) {
-  if (first.score !== second.score) return second.score - first.score;
-  if (first.pokemon.level === null && second.pokemon.level !== null) return 1;
-  if (first.pokemon.level !== null && second.pokemon.level === null) return -1;
-  if (first.pokemon.level !== second.pokemon.level) return second.pokemon.level - first.pokemon.level;
+  const rankingDifference = second.rankingScore - first.rankingScore;
+  if (!counterRankingScoresMatch(first.rankingScore, second.rankingScore)) return rankingDifference;
+  if (first.levelFactor === null || second.levelFactor === null) {
+    if (first.pokemon.level === null && second.pokemon.level !== null) return 1;
+    if (first.pokemon.level !== null && second.pokemon.level === null) return -1;
+    if (first.pokemon.level !== second.pokemon.level) return second.pokemon.level - first.pokemon.level;
+  }
   return first.pokemon.manualIndex - second.pokemon.manualIndex;
 }
 
 function getBestCounters(opponent, ownedPokemon) {
   const ranked = ownedPokemon
-    .map(pokemon => ({
-      pokemon,
-      score: getPokemonTypeAdvantageScore(pokemon.types, opponent.types)
-    }))
+    .map(pokemon => {
+      const score = getPokemonTypeAdvantageScore(pokemon.types, opponent.types);
+      const levelFactor = getCounterLevelFactor(pokemon.level, opponent.level);
+      return { pokemon, score, levelFactor, rankingScore: score + (levelFactor ?? 0) };
+    })
     .sort(compareCounterCandidates);
   const best = ranked[0];
   if (!best) return [];
   return ranked.filter(candidate => (
-    candidate.score === best.score
-    && candidate.pokemon.level === best.pokemon.level
+    counterRankingScoresMatch(candidate.rankingScore, best.rankingScore)
+    && ((best.levelFactor !== null && candidate.levelFactor !== null)
+      || (best.levelFactor === null
+        && candidate.levelFactor === null
+        && candidate.pokemon.level === best.pokemon.level))
   ));
 }
 
@@ -345,7 +368,7 @@ function createCounterRecommendations(team) {
   const section = el('section', { className: 'team-counter-recommendations' });
   section.append(
     el('h3', { className: 'team-counter-title', text: 'Best matchups from My Pokémon' }),
-    el('p', { className: 'muted team-counter-intro', text: 'Ranked by type advantage, then level.' })
+    el('p', { className: 'muted team-counter-intro', text: 'Type advantage is adjusted by each Pokémon’s level relative to its opponent.' })
   );
   const opponentPokemon = getResolvedTeamPokemon(team);
   if (opponentPokemon.length !== team.memberIds.length) {
