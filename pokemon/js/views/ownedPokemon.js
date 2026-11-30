@@ -7,9 +7,9 @@ import {
   getPokemonInstanceView,
   removePokemonFromMyPokemon,
   reorderMyPokemon,
-  resolvePokemonInstance,
-  setPokemonInstanceNickname
+  resolvePokemonInstance
 } from '../data/pokemonInstanceRepository.js';
+import { createPokemonInstanceEditForm } from '../components/pokemonInstanceEditForm.js';
 import { createTypeList } from '../components/typeBadge.js';
 import { createTeamOverviewNavigation } from '../components/teamOverviewNavigation.js';
 import { openPokemonInStudy } from '../components/pokemonStudyNavigation.js';
@@ -107,31 +107,16 @@ function manualReorderingDisabled() {
   return Boolean(filterQuery.trim()) || sortMode !== 'manual';
 }
 
-function createNicknameForm(instance, pokemon, card, render) {
+function createEditForm(instance, pokemon, card, render) {
   card.querySelector('.owned-pokemon-edit-form')?.remove();
-  const form = el('form', { className: 'owned-pokemon-edit-form' });
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.maxLength = 60;
-  input.value = instance.nickname ?? '';
-  input.placeholder = pokemon?.displayName ?? `Pokémon #${instance.speciesId}`;
-  input.setAttribute('aria-label', `Nickname for ${input.placeholder}`);
-
-  const actions = el('div', { className: 'owned-pokemon-edit-actions' });
-  const cancel = el('button', { className: 'secondary-button', text: 'Cancel' });
-  const save = el('button', { className: 'primary-button', text: 'Save' });
-  cancel.type = 'button';
-  save.type = 'submit';
-  cancel.addEventListener('click', () => form.remove());
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    if (setPokemonInstanceNickname(instance.id, input.value)) render();
+  const form = createPokemonInstanceEditForm({
+    instanceId: instance.id,
+    canonicalDisplayName: pokemon?.displayName ?? `Pokémon #${instance.speciesId}`,
+    onSave: render
   });
-  actions.append(cancel, save);
-  form.append(input, actions);
+  if (!form) return;
+  form.classList.add('owned-pokemon-edit-form');
   card.append(form);
-  input.focus();
-  input.select();
 }
 
 function createRemoveConfirmation(instance, name, card, render) {
@@ -208,11 +193,11 @@ function createOwnedPokemonCard(instance, index, render) {
   const remove = el('button', { className: 'danger-button owned-pokemon-action-button', text: '×' });
   const handle = el('span', { className: 'team-drag-handle owned-pokemon-drag-handle', text: '↕' });
   edit.type = remove.type = 'button';
-  edit.title = 'Edit nickname';
-  edit.setAttribute('aria-label', `Edit nickname for ${name}`);
+  edit.title = 'Edit name and level';
+  edit.setAttribute('aria-label', `Edit name and level for ${name}`);
   remove.title = 'Remove from My Pokémon';
   remove.setAttribute('aria-label', `Remove ${name} from My Pokémon`);
-  edit.addEventListener('click', () => createNicknameForm(instance, pokemon, card, render));
+  edit.addEventListener('click', () => createEditForm(instance, pokemon, card, render));
   remove.addEventListener('click', () => createRemoveConfirmation(instance, name, card, render));
   handle.setAttribute('aria-label', `Drag to reorder ${name}`);
   handle.title = 'Drag to reorder';

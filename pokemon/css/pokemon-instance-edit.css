@@ -1,0 +1,34 @@
+.pokemon-instance-edit-form {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 1fr) auto;
+  align-items: center;
+  gap: .6rem;
+  width: 100%;
+  padding-top: .7rem;
+  border-top: 1px solid var(--border-default);
+}
+
+.pokemon-instance-edit-name {
+  grid-column: 1 / -1;
+}
+
+.pokemon-instance-edit-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  border: 1px solid var(--border-default);
+  border-radius: .45rem;
+  background: var(--subtle-background);
+  padding: 0 .65rem;
+}
+
+.pokemon-instance-edit-actions {
+  display: flex;
+  gap: .4rem;
+}
+
+.pokemon-instance-edit-actions button {
+  min-height: 2.5rem;
+  white-space: nowrap;
+}

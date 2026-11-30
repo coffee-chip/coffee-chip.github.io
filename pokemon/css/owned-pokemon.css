@@ -36,11 +36,9 @@
 .owned-pokemon-drag-handle[aria-disabled="true"] { opacity: .35; cursor: not-allowed; }
 .owned-pokemon-insertion-marker { margin-inline: .4rem; }
 .owned-pokemon-game-note { line-height: 1.3; }
-.owned-pokemon-edit-form, .owned-pokemon-remove-confirmation { grid-column: 1 / -1; display: grid; gap: .6rem; width: 100%; padding-top: .7rem; border-top: 1px solid var(--border-default); }
-.owned-pokemon-edit-form { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.owned-pokemon-edit-form input { width: 100%; min-width: 0; min-height: 2.5rem; border: 1px solid var(--border-default); border-radius: .45rem; background: var(--subtle-background); padding: 0 .65rem; }
-.owned-pokemon-edit-actions, .owned-pokemon-remove-actions { display: flex; gap: .4rem; }
-.owned-pokemon-edit-actions button, .owned-pokemon-remove-actions button { min-height: 2.5rem; white-space: nowrap; }
+.owned-pokemon-remove-confirmation { grid-column: 1 / -1; display: grid; gap: .6rem; width: 100%; padding-top: .7rem; border-top: 1px solid var(--border-default); }
+.owned-pokemon-remove-actions { display: flex; gap: .4rem; }
+.owned-pokemon-remove-actions button { min-height: 2.5rem; white-space: nowrap; }
 .owned-pokemon-remove-confirmation { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .owned-pokemon-remove-confirmation > span { min-width: 0; overflow-wrap: anywhere; }
 
@@ -53,8 +51,8 @@
   .owned-pokemon-advantage-selectors { grid-template-columns: 1fr; }
   .owned-pokemon-card { grid-template-columns: 3.25rem minmax(0, 1fr); }
   .owned-pokemon-visual { width: 3.25rem; height: 3.25rem; }
-  .owned-pokemon-edit-form, .owned-pokemon-remove-confirmation { grid-template-columns: 1fr; }
-  .owned-pokemon-edit-actions, .owned-pokemon-remove-actions { justify-content: flex-end; }
+  .owned-pokemon-remove-confirmation { grid-template-columns: 1fr; }
+  .owned-pokemon-remove-actions { justify-content: flex-end; }
 }
 
 

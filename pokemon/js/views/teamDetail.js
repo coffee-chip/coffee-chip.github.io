@@ -3,13 +3,13 @@ import { isPokemonAvailableInVersionGroup } from '../data/gameVersions.js';
 import {
   getMyPokemon,
   getPokemonInstanceView,
-  resolvePokemonInstance,
-  setPokemonInstanceNickname
+  resolvePokemonInstance
 } from '../data/pokemonInstanceRepository.js';
 import { getActiveTypes, getMultiplier, getPokemonTypeAdvantageScore, getTypeAdvantageScore } from '../engine/effectiveness.js';
 import { state } from '../state.js';
 import { createTypeList, createTypeIcon } from '../components/typeBadge.js';
 import { createTeamActionsButton } from '../components/teamActionsMenu.js';
+import { createPokemonInstanceEditForm } from '../components/pokemonInstanceEditForm.js';
 
 const expandedMembers = new Set();
 let activeTeamDetailMode = 'members';
@@ -73,20 +73,12 @@ function createMemberRemoveConfirmation(team, instanceId, pokemon, card, render)
   confirmation.append(message, actions);
   card.append(confirmation);
 }
-function createMemberEditForm(instanceId, pokemon, canonicalDisplayName, card, render) {
-  const instanceView = getPokemonInstanceView(instanceId);
+function createMemberEditForm(instanceId, canonicalDisplayName, card, render) {
   card.querySelector('.team-member-edit-form')?.remove();
-  const form = el('form', { className: 'team-member-edit-form' });
-  const input = document.createElement('input');
-  input.type = 'text'; input.maxLength = 60; input.value = instanceView?.instance.nickname ?? ''; input.placeholder = canonicalDisplayName;
-  input.setAttribute('aria-label', `Nickname for ${canonicalDisplayName}`);
-  const actions = el('div', { className: 'team-member-edit-actions' });
-  const cancel = el('button', { className: 'secondary-button', text: 'Cancel' });
-  const save = el('button', { className: 'primary-button', text: 'Save' });
-  cancel.type = 'button'; save.type = 'submit';
-  cancel.addEventListener('click', () => form.remove());
-  form.addEventListener('submit', event => { event.preventDefault(); if (setPokemonInstanceNickname(instanceId, input.value)) render(); });
-  actions.append(cancel, save); form.append(input, actions); card.append(form); input.focus(); input.select();
+  const form = createPokemonInstanceEditForm({ instanceId, canonicalDisplayName, onSave: render });
+  if (!form) return;
+  form.classList.add('team-member-edit-form');
+  card.append(form);
 }
 function createAdvantageIconList(types) {
   const list = el('span', { className: 'team-member-advantage-icons' });
@@ -120,17 +112,21 @@ function createMemberCard(team, instanceId, index, render) {
   else visual.append(el('span', { className: 'muted', text: `#${pokemon.id}` }));
   const content = el('div', { className: 'team-detail-member-content' });
   const header = el('div', { className: 'team-detail-member-header' });
-  const name = el('strong', { className: 'team-detail-member-name', text: pokemon.displayName });
+  const names = el('div', { className: 'team-detail-member-names' });
+  names.append(
+    el('strong', { className: 'team-detail-member-name', text: pokemon.displayName }),
+    el('span', { className: 'muted team-detail-member-level-summary', text: `Lv. ${instanceView?.instance.level ?? '—'}` })
+  );
   const actions = el('div', { className: 'team-detail-member-actions' });
   const edit = el('button', { className: 'secondary-button team-member-action-button team-detail-edit', text: '✎' });
   const remove = el('button', { className: 'danger-button team-delete-button team-detail-remove', text: '×' });
   const handle = el('span', { className: 'team-drag-handle team-member-drag-handle', text: '↕' });
-  edit.type = remove.type = 'button'; edit.setAttribute('aria-label', `Edit nickname for ${pokemon.displayName}`); edit.title = 'Edit nickname';
-  edit.addEventListener('click', () => createMemberEditForm(instanceId, pokemon, canonicalDisplayName, card, render));
+  edit.type = remove.type = 'button'; edit.setAttribute('aria-label', `Edit name and level for ${pokemon.displayName}`); edit.title = 'Edit name and level';
+  edit.addEventListener('click', () => createMemberEditForm(instanceId, canonicalDisplayName, card, render));
   remove.setAttribute('aria-label', `Remove ${pokemon.displayName} from ${team.title}`); remove.title = 'Remove from team';
   remove.addEventListener('click', () => createMemberRemoveConfirmation(team, instanceId, pokemon, card, render));
   handle.setAttribute('aria-label', `Drag to reorder ${pokemon.displayName}`); handle.title = 'Drag to reorder';
-  actions.append(edit, remove, handle); header.append(name, actions);
+  actions.append(edit, remove, handle); header.append(names, actions);
   const details = el('button', { className: 'transparent-button team-detail-member-details' });
   details.type = 'button'; details.disabled = !hasTypes; details.setAttribute('aria-expanded', String(expanded)); details.setAttribute('aria-label', `${expanded ? 'Collapse' : 'Expand'} type advantage summary for ${pokemon.displayName}`);
   if (hasTypes) details.append(createTypeList(pokemon.types));

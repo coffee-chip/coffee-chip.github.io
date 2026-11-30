@@ -1,4 +1,4 @@
-const APP_VERSION = '2026.09.03.2';
+const APP_VERSION = '2026.11.30.1';
 const CACHE_PREFIX = 'pokemon-type-trainer-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
 const CORE_ASSETS = [
@@ -18,6 +18,7 @@ const CORE_ASSETS = [
   './css/teams.css',
   './css/owned-pokemon.css',
   './css/team-member-controls.css',
+  './css/pokemon-instance-edit.css',
   './css/team-actions-menu.css',
   './css/team-rival.css',
   './js/errorOverlayBootstrap.js',
@@ -44,6 +45,7 @@ const CORE_ASSETS = [
   './js/components/teamActionsMenu.js',
   './js/components/teamMemberStudyLink.js',
   './js/components/teamRivalLink.js',
+  './js/components/pokemonInstanceEditForm.js',
   './js/components/studyTabs.js',
   './js/components/quizAutoScroll.js',
   './js/data/types.js',

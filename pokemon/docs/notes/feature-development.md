@@ -10,6 +10,7 @@
 - Removing a Pokémon from a team reuses the team-delete interaction pattern: an × trigger followed by an inline confirmation with Cancel/Remove actions.
 - Team members can be drag-reordered using the same pointer/hold/insertion-marker interaction pattern as team cards; reorder persists only within that team.
 - Team member nickname editing updates the shared instance, so the same individual has one nickname everywhere it appears. Clearing it restores the active-game species display name.
+- My Pokémon and team-member cards both display the instance name followed by its level. Their pencil actions reuse one inline editor with the name on its first row and level plus Cancel/Save on its second row. Saving updates the shared instance atomically; team-only Pokémon may retain an unspecified level.
 - Team-level Rename, Rival, Opponent, and Delete actions are centralized in a shared overflow-menu component used by both team cards and the single-team view. Team cards keep the separate drag handle.
 - Rivalries are persisted as reciprocal one-to-one team links using `rivalTeamId`. Setting a rivalry automatically clears any previous rival on either side; clearing or deleting a team also clears the reciprocal link.
 - Rival assignment/change/removal is available from the shared team actions menu in both the Teams list and single-team page. The single-team page additionally shows a direct `Rival: {team} →` navigation link below its Members / Matchups / Advantage selector when a rival exists; Teams list cards intentionally do not show rival goto links yet.

@@ -95,14 +95,24 @@ export function removePokemonFromMyPokemon(instanceId) {
   }));
 }
 
+export function setPokemonInstanceDetails(instanceId, { nickname, level }) {
+  const instance = getPokemonInstance(instanceId);
+  const normalizedNickname = String(nickname ?? '').trim().slice(0, 60);
+  const normalizedLevel = level === null || level === '' ? null : Number(level);
+  if (!instance
+    || (normalizedLevel === null && isPokemonInMyPokemon(instanceId))
+    || (normalizedLevel !== null && (!Number.isInteger(normalizedLevel) || normalizedLevel < 1 || normalizedLevel > 100))) return null;
+  return updatePokemonCollections(() => {
+    instance.nickname = normalizedNickname || null;
+    instance.level = normalizedLevel;
+    return instance;
+  });
+}
+
 export function setPokemonInstanceNickname(instanceId, nickname) {
   const instance = getPokemonInstance(instanceId);
   if (!instance) return false;
-  const normalized = String(nickname ?? '').trim().slice(0, 60);
-  return Boolean(updatePokemonCollections(() => {
-    instance.nickname = normalized || null;
-    return true;
-  }));
+  return Boolean(setPokemonInstanceDetails(instanceId, { nickname, level: instance.level }));
 }
 
 export function setPokemonInstanceSpecies(instanceId, pokemon) {
@@ -116,12 +126,8 @@ export function setPokemonInstanceSpecies(instanceId, pokemon) {
 
 export function setPokemonInstanceLevel(instanceId, level) {
   const instance = getPokemonInstance(instanceId);
-  const normalized = Number(level);
-  if (!instance || !Number.isInteger(normalized) || normalized < 1 || normalized > 100) return null;
-  return updatePokemonCollections(() => {
-    instance.level = normalized;
-    return instance;
-  });
+  if (!instance) return null;
+  return setPokemonInstanceDetails(instanceId, { nickname: instance.nickname, level });
 }
 
 export function setPokemonInstanceCurrentMove(instanceId, moveName, selected) {

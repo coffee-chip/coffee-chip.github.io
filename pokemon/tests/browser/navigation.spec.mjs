@@ -26,7 +26,7 @@ function seededAppState() {
       [secondInstanceId]: { id: secondInstanceId, speciesId: 7, nickname: 'Shell', level: 30, currentMoves: ['tackle'] },
       [thirdInstanceId]: { id: thirdInstanceId, speciesId: 7, nickname: 'Tide', level: 30, currentMoves: ['tackle'] },
       [fireOpponentId]: { id: fireOpponentId, speciesId: 4, nickname: 'Blaze', level: 20, currentMoves: [] },
-      [rockOpponentId]: { id: rockOpponentId, speciesId: 74, nickname: 'Pebble', level: 20, currentMoves: [] }
+      [rockOpponentId]: { id: rockOpponentId, speciesId: 74, nickname: 'Pebble', level: null, currentMoves: [] }
     },
     myPokemonIds: [instanceId, secondInstanceId, thirdInstanceId],
     teams: [
@@ -112,6 +112,15 @@ test('a populated team remains navigable and hydrated across repeated route chan
   await page.goto('/pokemon/#my-pokemon');
   await expectOwnedPokemon(page);
 
+  const sproutCard = page.locator('.owned-pokemon-card').filter({ hasText: 'Sprout' });
+  await sproutCard.getByRole('button', { name: 'Edit name and level for Sprout' }).click();
+  const ownedEditForm = sproutCard.locator('.pokemon-instance-edit-form');
+  await expect(ownedEditForm.getByRole('textbox', { name: 'Name for Bulbasaur' })).toBeFocused();
+  await expect(ownedEditForm.getByRole('spinbutton', { name: 'Level for Bulbasaur' })).toHaveValue('50');
+  await ownedEditForm.getByRole('spinbutton', { name: 'Level for Bulbasaur' }).fill('51');
+  await ownedEditForm.getByRole('button', { name: 'Save' }).click();
+  await expect(sproutCard.locator('.owned-pokemon-level-summary')).toHaveText('Lv. 51');
+
   const addButton = page.getByRole('button', { name: 'Add Pokémon' });
   await expect(addButton).toBeVisible();
   await expect(page.getByRole('searchbox', { name: 'Pokémon name' })).toHaveCount(0);
@@ -175,6 +184,7 @@ test('a populated team remains navigable and hydrated across repeated route chan
   await page.getByRole('link', { name: 'Open My team' }).click();
   await expect(page).toHaveURL(/#team\/my-team$/);
   await expect(page.locator('.team-detail-member-name')).toHaveText('Sprout');
+  await expect(page.locator('.team-detail-member-level-summary')).toHaveText('Lv. 51');
 
   await page.getByRole('link', { name: 'Teams', exact: true }).click();
   await expectOwnedPokemon(page);
@@ -182,13 +192,22 @@ test('a populated team remains navigable and hydrated across repeated route chan
   await expectTeams(page);
   await page.getByRole('link', { name: 'Open Opponents' }).click();
   await expect(page).toHaveURL(/#team\/opponents$/);
+  await expect(page.locator('.team-detail-member-name')).toHaveText(['Blaze', 'Pebble']);
+  await expect(page.locator('.team-detail-member-level-summary')).toHaveText(['Lv. 20', 'Lv. —']);
+  const pebbleCard = page.locator('.team-detail-member').filter({ hasText: 'Pebble' });
+  await pebbleCard.getByRole('button', { name: 'Edit name and level for Pebble' }).click();
+  const teamEditForm = pebbleCard.locator('.pokemon-instance-edit-form');
+  await expect(teamEditForm.getByRole('spinbutton', { name: 'Level for Geodude' })).toHaveValue('');
+  await teamEditForm.getByRole('spinbutton', { name: 'Level for Geodude' }).fill('35');
+  await teamEditForm.getByRole('button', { name: 'Save' }).click();
+  await expect(pebbleCard.locator('.team-detail-member-level-summary')).toHaveText('Lv. 35');
   await page.getByRole('tab', { name: 'Advantage' }).click();
   await expect(page.locator('.team-counter-opponent-name')).toHaveText(['Blaze', 'Pebble']);
   await expect(page.locator('.team-counter-recommendation-name')).toHaveText(['Shell', 'Tide', 'Sprout']);
   await expect(page.locator('.team-counter-result')).toHaveText([
     'Type advantage +2 · Lv. 30',
     'Type advantage +2 · Lv. 30',
-    'Type advantage +2 · Lv. 50'
+    'Type advantage +2 · Lv. 51'
   ]);
 
   await page.getByRole('link', { name: 'Progress' }).click();
