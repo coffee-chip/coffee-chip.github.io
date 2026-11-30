@@ -206,13 +206,18 @@ test('a populated team remains navigable and hydrated across repeated route chan
   await expect(pebbleCard.locator('.team-detail-member-level-summary')).toHaveText('Lv. 35');
   await page.getByRole('tab', { name: 'Advantage' }).click();
   await expect(page.locator('.team-counter-opponent-name')).toHaveText(['Blaze', 'Pebble', 'Needle']);
-  await expect(page.locator('.team-counter-recommendation-name')).toHaveText(['Shell', 'Tide', 'Sprout', 'Sprout']);
+  await expect(page.locator('.team-counter-recommendation-name')).toHaveText(['Shell', 'Sprout', 'Sprout']);
   await expect(page.locator('.team-counter-result')).toHaveText([
-    'Type advantage +2 · Lv. 30',
     'Type advantage +2 · Lv. 30',
     'Type advantage +2 · Lv. 46',
     'Type disadvantage -1 · Lv. 46'
   ]);
+  const blazeMatchup = page.locator('.team-counter-matchup').filter({ hasText: 'Blaze' });
+  await blazeMatchup.getByRole('button', { name: 'Show 2 alternatives' }).click();
+  await expect(blazeMatchup.locator('.team-counter-recommendation-name')).toHaveText(['Shell', 'Tide', 'Sprout']);
+  await expect(blazeMatchup.locator('.team-counter-label')).toHaveText(['Against', 'Top matchup', 'Alternative 2', 'Alternative 3']);
+  await blazeMatchup.getByRole('button', { name: 'Show top only' }).click();
+  await expect(blazeMatchup.locator('.team-counter-recommendation-name')).toHaveText('Shell');
 
   await page.getByRole('link', { name: 'Progress' }).click();
   await expect(page).toHaveURL(/#progress$/);

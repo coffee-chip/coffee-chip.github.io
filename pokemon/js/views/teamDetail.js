@@ -12,6 +12,7 @@ import { createTeamActionsButton } from '../components/teamActionsMenu.js';
 import { createPokemonInstanceEditForm } from '../components/pokemonInstanceEditForm.js';
 
 const expandedMembers = new Set();
+const expandedCounterMatchups = new Set();
 let activeTeamDetailMode = 'members';
 let activeAnalysisMode = 'defense';
 const activeAnalysisRelationships = { defense: new Set(['weak']), offense: new Set(['strong']) };
@@ -298,23 +299,14 @@ function compareCounterCandidates(first, second) {
   return first.pokemon.manualIndex - second.pokemon.manualIndex;
 }
 
-function getBestCounters(opponent, ownedPokemon) {
-  const ranked = ownedPokemon
+function getRankedCounters(opponent, ownedPokemon) {
+  return ownedPokemon
     .map(pokemon => {
       const score = getPokemonTypeAdvantageScore(pokemon.types, opponent.types);
       const levelFactor = getCounterLevelFactor(pokemon.level, opponent.level);
       return { pokemon, score, levelFactor, rankingScore: score + (levelFactor ?? 0) };
     })
     .sort(compareCounterCandidates);
-  const best = ranked[0];
-  if (!best) return [];
-  return ranked.filter(candidate => (
-    counterRankingScoresMatch(candidate.rankingScore, best.rankingScore)
-    && ((best.levelFactor !== null && candidate.levelFactor !== null)
-      || (best.levelFactor === null
-        && candidate.levelFactor === null
-        && candidate.pokemon.level === best.pokemon.level))
-  ));
 }
 
 function createCounterIdentity(pokemon, { label, href = '' } = {}) {
@@ -344,14 +336,17 @@ function getCounterResultLabel(score) {
   return 'Even type matchup';
 }
 
-function createCounterMatchup(opponent, counters) {
+function createCounterMatchup(teamId, opponent, rankedCounters, render) {
+  const expansionKey = memberExpansionKey(teamId, opponent.instanceId);
+  const expanded = expandedCounterMatchups.has(expansionKey);
+  const displayedCounters = rankedCounters.slice(0, expanded ? 4 : 1);
   const card = el('article', { className: 'panel team-counter-matchup' });
   card.append(createCounterIdentity(opponent, { label: 'Against' }));
   const candidates = el('div', { className: 'team-counter-candidates' });
-  for (const counter of counters) {
+  displayedCounters.forEach((counter, index) => {
     const candidate = el('div', { className: 'team-counter-candidate' });
     candidate.append(createCounterIdentity(counter.pokemon, {
-      label: counters.length > 1 ? 'Best matchup (tie)' : 'Best matchup',
+      label: index === 0 ? 'Top matchup' : `Alternative ${index + 1}`,
       href: `#my-pokemon/${encodeURIComponent(counter.pokemon.instanceId)}`
     }));
     const level = counter.pokemon.level === null ? 'Level not set' : `Lv. ${counter.pokemon.level}`;
@@ -360,16 +355,30 @@ function createCounterMatchup(opponent, counters) {
       text: `${getCounterResultLabel(counter.score)} · ${level}`
     }));
     candidates.append(candidate);
+  });
+  const alternativeCount = Math.min(4, rankedCounters.length) - 1;
+  if (alternativeCount > 0) {
+    const toggle = el('button', {
+      className: 'secondary-button team-counter-toggle',
+      text: expanded ? 'Show top only' : `Show ${alternativeCount} alternative${alternativeCount === 1 ? '' : 's'}`
+    });
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.addEventListener('click', () => {
+      expanded ? expandedCounterMatchups.delete(expansionKey) : expandedCounterMatchups.add(expansionKey);
+      render();
+    });
+    candidates.append(toggle);
   }
   card.append(candidates);
   return card;
 }
 
-function createCounterRecommendations(team) {
+function createCounterRecommendations(team, render) {
   const section = el('section', { className: 'team-counter-recommendations' });
   section.append(
     el('h3', { className: 'team-counter-title', text: 'Best matchups from My Pokémon' }),
-    el('p', { className: 'muted team-counter-intro', text: 'Type advantage is adjusted by each Pokémon’s level relative to its opponent.' })
+    el('p', { className: 'muted team-counter-intro', text: 'Type advantage is adjusted by relative level. Expand a matchup to compare up to four choices.' })
   );
   const opponentPokemon = getResolvedTeamPokemon(team);
   if (opponentPokemon.length !== team.memberIds.length) {
@@ -391,8 +400,8 @@ function createCounterRecommendations(team) {
     return section;
   }
   for (const opponent of opponentPokemon) {
-    const counters = getBestCounters(opponent, ownedPokemon);
-    if (counters.length) section.append(createCounterMatchup(opponent, counters));
+    const counters = getRankedCounters(opponent, ownedPokemon);
+    if (counters.length) section.append(createCounterMatchup(team.id, opponent, counters, render));
   }
   return section;
 }
@@ -425,7 +434,7 @@ export function renderTeamDetail(container, render) {
   else if (activeTeamDetailMode === 'matchups') page.append(createAnalysis(team, render));
   else {
     page.append(createOverallMatchupMatrix(team));
-    if (team.isOpponent) page.append(createCounterRecommendations(team));
+    if (team.isOpponent) page.append(createCounterRecommendations(team, render));
   }
   container.replaceChildren(page);
   if (activeTeamDetailMode !== 'members') void loadTeamPokemon(team, render);

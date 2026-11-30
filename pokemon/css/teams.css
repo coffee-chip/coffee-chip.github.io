@@ -99,6 +99,7 @@ a.team-counter-identity:focus-visible { outline: 3px solid var(--focus-ring); ou
 .team-counter-label { font-size: .78rem; }
 .team-counter-opponent-name, .team-counter-recommendation-name { min-width: 0; overflow-wrap: anywhere; color: var(--heading-color); }
 .team-counter-result { margin: 0; padding-left: 3.85rem; color: var(--text-muted); font-size: .86rem; font-weight: 700; }
+.team-counter-toggle { justify-self: start; min-height: 2.35rem; }
 
 @media (hover: hover) {
   .team-card:hover { border-color: var(--action-primary); }
