@@ -120,9 +120,9 @@ test('a populated team remains navigable and hydrated across repeated route chan
   const ownedEditForm = sproutCard.locator('.pokemon-instance-edit-form');
   await expect(ownedEditForm.getByRole('textbox', { name: 'Name for Bulbasaur' })).toBeFocused();
   await expect(ownedEditForm.getByRole('spinbutton', { name: 'Level for Bulbasaur' })).toHaveValue('50');
-  await ownedEditForm.getByRole('spinbutton', { name: 'Level for Bulbasaur' }).fill('61');
+  await ownedEditForm.getByRole('spinbutton', { name: 'Level for Bulbasaur' }).fill('46');
   await ownedEditForm.getByRole('button', { name: 'Save' }).click();
-  await expect(sproutCard.locator('.owned-pokemon-level-summary')).toHaveText('Lv. 61');
+  await expect(sproutCard.locator('.owned-pokemon-level-summary')).toHaveText('Lv. 46');
 
   const addButton = page.getByRole('button', { name: 'Add Pokémon' });
   await expect(addButton).toBeVisible();
@@ -187,7 +187,7 @@ test('a populated team remains navigable and hydrated across repeated route chan
   await page.getByRole('link', { name: 'Open My team' }).click();
   await expect(page).toHaveURL(/#team\/my-team$/);
   await expect(page.locator('.team-detail-member-name')).toHaveText('Sprout');
-  await expect(page.locator('.team-detail-member-level-summary')).toHaveText('Lv. 61');
+  await expect(page.locator('.team-detail-member-level-summary')).toHaveText('Lv. 46');
 
   await page.getByRole('link', { name: 'Teams', exact: true }).click();
   await expectOwnedPokemon(page);
@@ -210,8 +210,8 @@ test('a populated team remains navigable and hydrated across repeated route chan
   await expect(page.locator('.team-counter-result')).toHaveText([
     'Type advantage +2 · Lv. 30',
     'Type advantage +2 · Lv. 30',
-    'Type advantage +2 · Lv. 61',
-    'Type disadvantage -1 · Lv. 61'
+    'Type advantage +2 · Lv. 46',
+    'Type disadvantage -1 · Lv. 46'
   ]);
 
   await page.getByRole('link', { name: 'Progress' }).click();

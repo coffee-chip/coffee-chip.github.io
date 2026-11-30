@@ -276,10 +276,11 @@ function getResolvedMyPokemon(instances) {
 }
 
 const COUNTER_RANKING_EPSILON = 1e-10;
+const COUNTER_LEVEL_LOG_BASE = Math.log(1.5);
 
 function getCounterLevelFactor(pokemonLevel, opponentLevel) {
   if (!Number.isInteger(pokemonLevel) || !Number.isInteger(opponentLevel)) return null;
-  return Math.log2(pokemonLevel / opponentLevel);
+  return Math.log(pokemonLevel / opponentLevel) / COUNTER_LEVEL_LOG_BASE;
 }
 
 function counterRankingScoresMatch(first, second) {
