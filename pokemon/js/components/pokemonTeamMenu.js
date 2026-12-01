@@ -4,13 +4,15 @@ import { addPokemonToMyPokemon, getMyPokemonById } from '../data/pokemonInstance
 import { createOverflowMenuButton, setOverflowMenuExpanded } from './overflowMenuButton.js';
 
 function closeMenu(root) {
-  root.querySelectorAll('.pokemon-team-menu').forEach(menu => menu.remove());
-  const trigger = root.querySelector('.pokemon-team-menu-button, .team-counter-add-button');
-  if (trigger?.classList.contains('team-counter-add-button')) {
-    trigger.setAttribute('aria-expanded', 'false');
-    trigger.textContent = '+';
-  } else {
-    setOverflowMenuExpanded(trigger, false);
+  for (const menu of root.querySelectorAll('.pokemon-team-menu')) {
+    const trigger = menu.parentElement?.querySelector('.pokemon-team-menu-button, .team-counter-add-button');
+    menu.remove();
+    if (trigger?.classList.contains('team-counter-add-button')) {
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.textContent = '+';
+    } else {
+      setOverflowMenuExpanded(trigger, false);
+    }
   }
 }
 
