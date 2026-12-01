@@ -34,6 +34,8 @@
 - Battle scenario Pokémon questions show four candidate Pokémon and ask which has the greatest combined type advantage; generation retries until there is a unique highest-scoring candidate so the question remains single-select.
 - Answer feedback for Battle Scenario always includes a focused explanation. Pokémon-answer scenarios describe non-neutral attacks for the best option and the user's different choice when applicable; a wrong choice's label also lists its type(s). Type-answer scenarios simply identify the prompt Pokémon's type(s).
 
+- Ranked Pokémon recommendations in an opponent team's Advantage tab navigate through the recommendation identity link; a separate standard icon button opens the existing Add to… → Team picker for that same owned instance.
+
 ## Implementation ideas
 
 - Reuse the canonical effectiveness engine for all team matchup calculations.
