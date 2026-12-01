@@ -1,4 +1,4 @@
-import { getTeam, removePokemonFromTeam, reorderPokemonInTeam } from '../data/teamRepository.js';
+import { getRival, getTeam, removePokemonFromTeam, reorderPokemonInTeam } from '../data/teamRepository.js';
 import { isPokemonAvailableInVersionGroup } from '../data/gameVersions.js';
 import {
   getMyPokemon,
@@ -337,7 +337,7 @@ function getCounterResultLabel(score) {
   return 'Even type matchup';
 }
 
-function createCounterMatchup(root, teamId, opponent, rankedCounters, render) {
+function createCounterMatchup(root, teamId, rival, opponent, rankedCounters, render) {
   const expansionKey = memberExpansionKey(teamId, opponent.instanceId);
   const expanded = expandedCounterMatchups.has(expansionKey);
   const displayedCounters = rankedCounters.slice(0, expanded ? 4 : 1);
@@ -351,12 +351,20 @@ function createCounterMatchup(root, teamId, opponent, rankedCounters, render) {
       label: index === 0 ? 'Top matchup' : `Alternative ${index + 1}`,
       href: `#my-pokemon/${encodeURIComponent(counter.pokemon.instanceId)}`
     }));
-    option.append(createPokemonTeamMenuButton({
+    const addButton = createPokemonTeamMenuButton({
       root,
       card: candidate,
       pokemon: counter.pokemon,
       instance: { id: counter.pokemon.instanceId }
-    }));
+    });
+    const alreadyOnRival = rival.memberIds.includes(counter.pokemon.instanceId);
+    if (alreadyOnRival) {
+      addButton.textContent = '✓';
+      addButton.classList.add('success-button');
+      addButton.setAttribute('aria-label', `${counter.pokemon.displayName} is already on ${rival.title}; add to another team`);
+      addButton.title = `Already on ${rival.title}`;
+    }
+    option.append(addButton);
     const level = counter.pokemon.level === null ? 'Level not set' : `Lv. ${counter.pokemon.level}`;
     candidate.append(option, el('p', {
       className: 'team-counter-result',
@@ -407,9 +415,10 @@ function createCounterRecommendations(team, render, root) {
     section.append(el('p', { className: 'muted', text: getResolutionMessage(ownedInstances.map(instance => instance.id)) }));
     return section;
   }
+  const rival = getRival(team.id);
   for (const opponent of opponentPokemon) {
     const counters = getRankedCounters(opponent, ownedPokemon);
-    if (counters.length) section.append(createCounterMatchup(root, team.id, opponent, counters, render));
+    if (counters.length) section.append(createCounterMatchup(root, team.id, rival, opponent, counters, render));
   }
   return section;
 }
