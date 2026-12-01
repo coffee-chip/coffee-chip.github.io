@@ -10,6 +10,7 @@ import { state } from '../state.js';
 import { createTypeList, createTypeIcon } from '../components/typeBadge.js';
 import { createTeamActionsButton } from '../components/teamActionsMenu.js';
 import { createPokemonInstanceEditForm } from '../components/pokemonInstanceEditForm.js';
+import { createPokemonTeamMenuButton } from '../components/pokemonTeamMenu.js';
 
 const expandedMembers = new Set();
 const expandedCounterMatchups = new Set();
@@ -336,7 +337,7 @@ function getCounterResultLabel(score) {
   return 'Even type matchup';
 }
 
-function createCounterMatchup(teamId, opponent, rankedCounters, render) {
+function createCounterMatchup(root, teamId, opponent, rankedCounters, render) {
   const expansionKey = memberExpansionKey(teamId, opponent.instanceId);
   const expanded = expandedCounterMatchups.has(expansionKey);
   const displayedCounters = rankedCounters.slice(0, expanded ? 4 : 1);
@@ -345,12 +346,19 @@ function createCounterMatchup(teamId, opponent, rankedCounters, render) {
   const candidates = el('div', { className: 'team-counter-candidates' });
   displayedCounters.forEach((counter, index) => {
     const candidate = el('div', { className: 'team-counter-candidate' });
-    candidate.append(createCounterIdentity(counter.pokemon, {
+    const option = el('div', { className: 'team-counter-option' });
+    option.append(createCounterIdentity(counter.pokemon, {
       label: index === 0 ? 'Top matchup' : `Alternative ${index + 1}`,
       href: `#my-pokemon/${encodeURIComponent(counter.pokemon.instanceId)}`
     }));
+    option.append(createPokemonTeamMenuButton({
+      root,
+      card: candidate,
+      pokemon: counter.pokemon,
+      instance: { id: counter.pokemon.instanceId }
+    }));
     const level = counter.pokemon.level === null ? 'Level not set' : `Lv. ${counter.pokemon.level}`;
-    candidate.append(el('p', {
+    candidate.append(option, el('p', {
       className: 'team-counter-result',
       text: `${getCounterResultLabel(counter.score)} · ${level}`
     }));
@@ -374,7 +382,7 @@ function createCounterMatchup(teamId, opponent, rankedCounters, render) {
   return card;
 }
 
-function createCounterRecommendations(team, render) {
+function createCounterRecommendations(team, render, root) {
   const section = el('section', { className: 'team-counter-recommendations' });
   section.append(
     el('h3', { className: 'team-counter-title', text: 'Best matchups from My Pokémon' }),
@@ -401,7 +409,7 @@ function createCounterRecommendations(team, render) {
   }
   for (const opponent of opponentPokemon) {
     const counters = getRankedCounters(opponent, ownedPokemon);
-    if (counters.length) section.append(createCounterMatchup(team.id, opponent, counters, render));
+    if (counters.length) section.append(createCounterMatchup(root, team.id, opponent, counters, render));
   }
   return section;
 }
@@ -434,7 +442,7 @@ export function renderTeamDetail(container, render) {
   else if (activeTeamDetailMode === 'matchups') page.append(createAnalysis(team, render));
   else {
     page.append(createOverallMatchupMatrix(team));
-    if (team.isOpponent) page.append(createCounterRecommendations(team, render));
+    if (team.isOpponent) page.append(createCounterRecommendations(team, render, container));
   }
   container.replaceChildren(page);
   if (activeTeamDetailMode !== 'members') void loadTeamPokemon(team, render);
