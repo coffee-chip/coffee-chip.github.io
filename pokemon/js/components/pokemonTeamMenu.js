@@ -4,8 +4,14 @@ import { addPokemonToMyPokemon, getMyPokemonById } from '../data/pokemonInstance
 import { createOverflowMenuButton, setOverflowMenuExpanded } from './overflowMenuButton.js';
 
 function closeMenu(root) {
-  root.querySelector('.pokemon-team-menu')?.remove();
-  setOverflowMenuExpanded(root.querySelector('.pokemon-team-menu-button'), false);
+  root.querySelectorAll('.pokemon-team-menu').forEach(menu => menu.remove());
+  const trigger = root.querySelector('.pokemon-team-menu-button, .team-counter-add-button');
+  if (trigger?.classList.contains('team-counter-add-button')) {
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.textContent = '+';
+  } else {
+    setOverflowMenuExpanded(trigger, false);
+  }
 }
 
 function statusMessage(result, teamTitle, pokemonName) {
@@ -15,10 +21,10 @@ function statusMessage(result, teamTitle, pokemonName) {
   return 'Could not add that Pokémon to the team.';
 }
 
-function openTeamPicker(root, card, pokemon, instance = null) {
+function openTeamPicker(root, card, pokemon, instance = null, menuClassName = 'pokemon-team-menu') {
   closeMenu(root);
   const menu = document.createElement('div');
-  menu.className = 'pokemon-team-menu';
+  menu.className = menuClassName;
   menu.setAttribute('role', 'dialog');
   menu.setAttribute('aria-label', `Actions for ${pokemon.displayName}`);
 
@@ -85,6 +91,18 @@ function openTeamPicker(root, card, pokemon, instance = null) {
   }
 
   card.append(menu);
+}
+
+export function createPokemonTeamMenuButton({ root, card, pokemon, instance, className = 'team-counter-add-button' }) {
+  const button = createOverflowMenuButton({
+    className,
+    ariaLabel: `Add ${pokemon.displayName} to a team`,
+    isOpen: () => Boolean(card.querySelector('.pokemon-team-menu')),
+    open: () => openTeamPicker(root, card, pokemon, instance, 'pokemon-team-menu team-counter-team-menu'),
+    close: () => closeMenu(root)
+  });
+  button.textContent = '+';
+  return button;
 }
 
 export function enhancePokemonTeamMenu(root) {
