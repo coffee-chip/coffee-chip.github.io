@@ -128,3 +128,9 @@ a.team-counter-identity:focus-visible { outline: 3px solid var(--focus-ring); ou
   .team-matchup-table th, .team-matchup-table td { width: 2.55rem; min-width: 2.55rem; }
   .team-matchup-table thead th:first-child, .team-matchup-table tbody th { width: 2.15rem; min-width: 2.15rem; }
 }
+
+.team-counter-candidate { position: relative; }
+.team-counter-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .45rem; min-width: 0; }
+.team-counter-option .team-counter-identity { min-width: 0; }
+.team-counter-add-button { flex: 0 0 auto; }
+.team-counter-team-menu { top: calc(100% + .25rem); right: 0; width: min(14rem, calc(100vw - 3rem)); }
