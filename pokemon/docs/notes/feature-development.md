@@ -36,6 +36,9 @@
 
 - Ranked Pokémon recommendations in an opponent team's Advantage tab navigate through the recommendation identity link; a separate standard icon button opens the existing Add to… → Team picker for that same owned instance.
 
+- Settings can export and load a versioned JSON backup of persistent app data (preferences, progress, starred moves, recent lookups, My Pokémon, and teams). Pokémon API caches are excluded; import validates the backup before replacing saved state.
+- Settings can copy My Pokémon as one clipboard line per Pokémon, using nickname/name, level, species, and active-game types, sorted by descending level while preserving roster order for equal levels.
+
 ## Implementation ideas
 
 - Reuse the canonical effectiveness engine for all team matchup calculations.
