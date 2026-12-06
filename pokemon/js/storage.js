@@ -325,6 +325,14 @@ export async function loadPersistentData() {
 
 export function getPersistentDataSnapshot() { return clone(currentData()); }
 
+export function isValidPersistentData(value) { return isValidAppData(value); }
+
+export function replacePersistentData(value) {
+  if (!isValidAppData(value)) return Promise.resolve(false);
+  persistentData = clone(value);
+  return queueAppStateWrite();
+}
+
 export function saveSettings(settings) {
   currentData().settings = clone(settings);
   return queueAppStateWrite();
