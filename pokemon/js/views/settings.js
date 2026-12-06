@@ -1,10 +1,11 @@
-import { state, resetProgress } from '../state.js';
-import { getCachedDataCounts, getPersistentDataSnapshot, saveProgress, saveSettings } from '../storage.js';
+import { state, hydratePersistentState, resetProgress } from '../state.js';
+import { getCachedDataCounts, getPersistentDataSnapshot, isValidPersistentData, replacePersistentData, saveProgress, saveSettings } from '../storage.js';
 import { setGameVersionGroup } from '../data/gameSelection.js';
 import { applyTheme, APPEARANCE_PREFERENCES, PALETTE_THEMES } from '../theme.js';
 import { renderDeveloperOverlay } from '../developerOverlay.js';
 import { clearGameDataCache } from '../data/pokemonRepository.js';
 import { GAME_VERSION_GROUPS } from '../data/gameVersions.js';
+import { getMyPokemon, resolvePokemonInstance } from '../data/pokemonInstanceRepository.js';
 import { serviceWorkerState, subscribeServiceWorker, checkForLatestVersion, applyWaitingUpdate, clearAppCaches } from '../serviceWorker.js';
 
 let resetStage = 'idle';
@@ -14,6 +15,9 @@ let pokemonCacheMessage = '';
 let currentRender = null;
 let cachedDataCounts = null;
 let cachedDataCountsLoading = false;
+let dataMessage = '';
+let copyPokemonMessage = '';
+let copyingPokemonList = false;
 subscribeServiceWorker(() => { if (state.route === 'settings' && currentRender) currentRender(); });
 
 function el(tag, options = {}) { const node = document.createElement(tag); if (options.className) node.className = options.className; if (options.text) node.textContent = options.text; return node; }
@@ -52,6 +56,69 @@ function refreshCachedDataCounts(render) {
 function cacheSummary() {
   if (!cachedDataCounts) return 'Cached Pokémon data: loading…';
   return `Cached Pokémon: ${cachedDataCounts.pokemon} · Cached moves: ${cachedDataCounts.moves} · Autocomplete indexes: ${cachedDataCounts.nameIndexes}`;
+}
+
+
+function exportSavedData() {
+  const backup = {
+    format: 'pokemon-type-trainer',
+    formatVersion: 1,
+    data: getPersistentDataSnapshot()
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = el('a');
+  link.href = url;
+  link.download = 'pokemon-type-trainer-backup.json';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  dataMessage = 'Backup downloaded.';
+}
+
+async function importSavedData(file, render) {
+  try {
+    const backup = JSON.parse(await file.text());
+    if (backup?.format !== 'pokemon-type-trainer'
+      || backup.formatVersion !== 1
+      || !isValidPersistentData(backup.data)) {
+      throw new Error('This file is not a compatible Pokémon Type Trainer backup.');
+    }
+    const saved = await replacePersistentData(backup.data);
+    hydratePersistentState(backup.data);
+    dataMessage = saved
+      ? 'Backup loaded and saved.'
+      : 'Backup loaded for this session, but could not be saved to this device.';
+  } catch (error) {
+    dataMessage = error?.message ?? 'Could not load this backup file.';
+  }
+  if (state.route === 'settings') render();
+}
+
+async function copyMyPokemonList(render) {
+  copyingPokemonList = true;
+  copyPokemonMessage = 'Preparing your Pokémon list…';
+  render();
+  try {
+    const instances = getMyPokemon();
+    const views = await Promise.all(instances.map(instance => resolvePokemonInstance(instance.id)));
+    const list = views
+      .map((view, index) => ({ view, order: index }))
+      .sort((a, b) => (b.view.instance.level ?? -1) - (a.view.instance.level ?? -1) || a.order - b.order)
+      .map(({ view }) => {
+        const species = view.pokemon.displayName;
+        const name = view.instance.nickname || species;
+        const types = view.pokemon.types.join(', ');
+        return `- ${name}: Lv. ${view.instance.level} ${species} (${types})`;
+      });
+    await navigator.clipboard.writeText(list.join('\n'));
+    copyPokemonMessage = list.length ? 'Pokémon list copied.' : 'Your My Pokémon list is empty.';
+  } catch (error) {
+    copyPokemonMessage = error?.name === 'NotAllowedError'
+      ? 'Clipboard access was blocked. Allow clipboard access and try again.'
+      : 'Could not prepare or copy your Pokémon list.';
+  }
+  copyingPokemonList = false;
+  if (state.route === 'settings') render();
 }
 
 function statusLabel() {
@@ -202,6 +269,36 @@ export function renderSettings(container, render) {
   if (serviceMessage || serviceWorkerState.message) { const status = el('p', { className: 'settings-status', text: serviceMessage || serviceWorkerState.message }); status.setAttribute('role', 'status'); developerPanel.append(status); }
   if (pokemonCacheMessage) { const status = el('p', { className: 'settings-status', text: pokemonCacheMessage }); status.setAttribute('role', 'status'); developerPanel.append(status); }
   page.append(developerPanel);
+
+
+  const dataPanel = el('div', { className: 'panel settings-section' });
+  dataPanel.append(el('h3', { text: 'Data' }));
+  dataPanel.append(el('p', { className: 'muted', text: 'Download a JSON backup of your settings, quiz statistics, saved Pokémon, and teams, or load one to replace this app data.' }));
+  const dataActions = el('div', { className: 'actions' });
+  const exportButton = el('button', { className: 'secondary-button', text: 'Export data to file' });
+  exportButton.type = 'button';
+  exportButton.addEventListener('click', () => { exportSavedData(); render(); });
+  const importButton = el('button', { className: 'secondary-button', text: 'Load data from file' });
+  importButton.type = 'button';
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.accept = '.json,application/json';
+  fileInput.hidden = true;
+  fileInput.addEventListener('change', () => {
+    const [file] = fileInput.files ?? [];
+    if (file) void importSavedData(file, render);
+    fileInput.value = '';
+  });
+  importButton.addEventListener('click', () => fileInput.click());
+  const copyButton = el('button', { className: 'secondary-button', text: 'Copy Pokémon list' });
+  copyButton.type = 'button';
+  copyButton.disabled = copyingPokemonList;
+  copyButton.addEventListener('click', () => { void copyMyPokemonList(render); });
+  dataActions.append(exportButton, importButton, copyButton, fileInput);
+  dataPanel.append(dataActions);
+  if (dataMessage) { const status = el('p', { className: `settings-status ${dataMessage.includes('could not') || dataMessage.includes('not a compatible') ? 'error' : 'success'}`, text: dataMessage }); status.setAttribute('role', 'status'); dataPanel.append(status); }
+  if (copyPokemonMessage) { const status = el('p', { className: `settings-status ${copyPokemonMessage.startsWith('Could not') || copyPokemonMessage.startsWith('Clipboard') ? 'error' : 'success'}`, text: copyPokemonMessage }); status.setAttribute('role', 'status'); dataPanel.append(status); }
+  page.append(dataPanel);
 
   const dataPanel = el('div', { className: 'panel danger-zone' });
   dataPanel.append(el('h3', { text: 'Statistics' }));
