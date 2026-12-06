@@ -271,9 +271,9 @@ export function renderSettings(container, render) {
   page.append(developerPanel);
 
 
-  const dataPanel = el('div', { className: 'panel settings-section' });
-  dataPanel.append(el('h3', { text: 'Data' }));
-  dataPanel.append(el('p', { className: 'muted', text: 'Download a JSON backup of your settings, quiz statistics, saved Pokémon, and teams, or load one to replace this app data.' }));
+  const backupPanel = el('div', { className: 'panel settings-section' });
+  backupPanel.append(el('h3', { text: 'Data' }));
+  backupPanel.append(el('p', { className: 'muted', text: 'Download a JSON backup of your settings, quiz statistics, saved Pokémon, and teams, or load one to replace this app data.' }));
   const dataActions = el('div', { className: 'actions' });
   const exportButton = el('button', { className: 'secondary-button', text: 'Export data to file' });
   exportButton.type = 'button';
@@ -295,10 +295,10 @@ export function renderSettings(container, render) {
   copyButton.disabled = copyingPokemonList;
   copyButton.addEventListener('click', () => { void copyMyPokemonList(render); });
   dataActions.append(exportButton, importButton, copyButton, fileInput);
-  dataPanel.append(dataActions);
-  if (dataMessage) { const status = el('p', { className: `settings-status ${dataMessage.includes('could not') || dataMessage.includes('not a compatible') ? 'error' : 'success'}`, text: dataMessage }); status.setAttribute('role', 'status'); dataPanel.append(status); }
-  if (copyPokemonMessage) { const status = el('p', { className: `settings-status ${copyPokemonMessage.startsWith('Could not') || copyPokemonMessage.startsWith('Clipboard') ? 'error' : 'success'}`, text: copyPokemonMessage }); status.setAttribute('role', 'status'); dataPanel.append(status); }
-  page.append(dataPanel);
+  backupPanel.append(dataActions);
+  if (dataMessage) { const status = el('p', { className: `settings-status ${dataMessage.includes('could not') || dataMessage.includes('not a compatible') ? 'error' : 'success'}`, text: dataMessage }); status.setAttribute('role', 'status'); backupPanel.append(status); }
+  if (copyPokemonMessage) { const status = el('p', { className: `settings-status ${copyPokemonMessage.startsWith('Could not') || copyPokemonMessage.startsWith('Clipboard') ? 'error' : 'success'}`, text: copyPokemonMessage }); status.setAttribute('role', 'status'); backupPanel.append(status); }
+  page.append(backupPanel);
 
   const dataPanel = el('div', { className: 'panel danger-zone' });
   dataPanel.append(el('h3', { text: 'Statistics' }));
